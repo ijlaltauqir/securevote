@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SecureVote — Admin Panel</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --ink: #0a0e1a; --ink-muted: #4a5270; --ink-faint: #8891ae;
+      --paper: #f8f7f4; --surface: #ffffff;
+      --accent: #1a3a6e; --accent-light: #e8eef8; --accent-glow: #2456aa;
+      --success: #0f5e3a; --success-bg: #e4f5ed;
+      --danger: #8b1a1a; --danger-bg: #fdeaea;
+      --amber: #7a5200; --amber-bg: #fff7e0;
+      --border: rgba(10,14,26,0.12); --border-strong: rgba(10,14,26,0.22);
+      --shadow: 0 1px 3px rgba(10,14,26,0.08), 0 4px 16px rgba(10,14,26,0.05);
+      --radius: 10px; --radius-lg: 16px; --mono: 'DM Mono', monospace;
+    }
+    body { font-family: 'DM Sans', sans-serif; background: var(--paper); color: var(--ink); min-height: 100vh; font-size: 15px; }
+    nav {
+      background: var(--accent); color: white; padding: 0 2rem; height: 60px;
+      display: flex; align-items: center; justify-content: space-between;
+      position: sticky; top: 0; z-index: 100;
+    }
+    .nav-brand { display: flex; align-items: center; gap: 10px; font-family: 'DM Serif Display', serif; font-size: 20px; color: white; }
+    .nav-right { display: flex; align-items: center; gap: 12px; }
+    .nav-right a, .nav-right button {
+      color: rgba(255,255,255,0.8); font-size: 13px; text-decoration: none;
+      background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2);
+      padding: 6px 14px; border-radius: 8px; cursor: pointer; font-family: inherit; transition: all 0.15s;
+    }
+    .nav-right a:hover, .nav-right button:hover { background: rgba(255,255,255,0.2); color: white; }
+    .layout { display: flex; min-height: calc(100vh - 60px); }
+    .sidebar {
+      width: 220px; background: var(--surface); border-right: 1px solid var(--border);
+      padding: 1.5rem 1rem; flex-shrink: 0; position: sticky; top: 60px; height: calc(100vh - 60px); overflow-y: auto;
+    }
+    .sidebar-label { font-size: 10px; font-weight: 600; color: var(--ink-faint); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px; padding: 0 8px; }
+    .sidebar-item {
+      display: flex; align-items: center; gap: 10px; padding: 9px 12px;
+      border-radius: var(--radius); cursor: pointer; font-size: 14px; font-weight: 500;
+      color: var(--ink-muted); transition: all 0.15s; margin-bottom: 2px;
+    }
+    .sidebar-item:hover { background: var(--accent-light); color: var(--accent); }
+    .sidebar-item.active { background: var(--accent-light); color: var(--accent); }
+    .content { flex: 1; padding: 2rem; max-width: 900px; }
+    .page { display: none; }
+    .page.active { display: block; }
+    h2 { font-family: 'DM Serif Display', serif; font-size: 24px; margin-bottom: 4px; }
+    .subtitle { color: var(--ink-muted); font-size: 14px; margin-bottom: 1.5rem; }
+    .stat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+    .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 1.2rem; box-shadow: var(--shadow); }
+    .stat-card .label { font-size: 12px; color: var(--ink-muted); font-weight: 500; margin-bottom: 6px; }
+    .stat-card .value { font-size: 28px; font-weight: 600; color: var(--accent); font-family: 'DM Mono', monospace; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 1.5rem; box-shadow: var(--shadow); margin-bottom: 1.5rem; }
+    .card h3 { font-size: 16px; font-weight: 600; margin-bottom: 1rem; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .form-group { margin-bottom: 1rem; }
+    .form-group label { display: block; font-size: 13px; font-weight: 500; color: var(--ink-muted); margin-bottom: 5px; }
+    .form-group input, .form-group textarea, .form-group select {
+      width: 100%; padding: 9px 13px; border: 1px solid var(--border-strong);
+      border-radius: var(--radius); font-family: 'DM Sans', sans-serif; font-size: 14px;
+      color: var(--ink); background: var(--paper); outline: none; transition: all 0.15s;
+    }
+    .form-group input:focus, .form-group textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(26,58,110,0.1); background: white; }
+    .form-group textarea { resize: vertical; min-height: 70px; }
+    .btn { display: inline-flex; align-items: center; gap: 6px; padding: 9px 18px; border-radius: var(--radius); font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 500; cursor: pointer; border: 1px solid transparent; transition: all 0.15s; }
+    .btn-primary { background: var(--accent); color: white; }
+    .btn-primary:hover { background: var(--accent-glow); }
+    .btn-danger { background: var(--danger); color: white; border: none; }
+    .btn-danger:hover { opacity: 0.85; }
+    .btn-outline { background: transparent; border-color: var(--border-strong); color: var(--ink); }
+    .btn-outline:hover { background: var(--accent-light); border-color: var(--accent); color: var(--accent); }
+    .btn-sm { padding: 5px 12px; font-size: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--border); font-size: 11px; font-weight: 600; color: var(--ink-faint); text-transform: uppercase; letter-spacing: 0.05em; }
+    td { padding: 10px 12px; border-bottom: 1px solid var(--border); color: var(--ink); }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: var(--paper); }
+    .pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+    .pill-green { background: var(--success-bg); color: var(--success); }
+    .pill-gray { background: #f0f0f0; color: #666; }
+    .pill-amber { background: var(--amber-bg); color: var(--amber); }
+    .pill-blue { background: var(--accent-light); color: var(--accent); }
+    .candidate-row { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 10px; padding: 12px; background: var(--paper); border-radius: var(--radius); border: 1px solid var(--border); }
+    .candidate-row input { flex: 1; padding: 8px 10px; border: 1px solid var(--border-strong); border-radius: 8px; font-family: 'DM Sans', sans-serif; font-size: 13px; }
+    .remove-candidate { background: none; border: none; cursor: pointer; color: var(--danger); font-size: 18px; padding: 4px; line-height: 1; }
+    .alert { padding: 10px 14px; border-radius: var(--radius); font-size: 13px; margin-bottom: 1rem; }
+    .alert-success { background: var(--success-bg); color: var(--success); }
+    .alert-error { background: var(--danger-bg); color: var(--danger); }
+    .mono { font-family: var(--mono); font-size: 12px; color: var(--ink-muted); }
+    .loading { text-align: center; padding: 2rem; color: var(--ink-muted); }
+    .spinner { width: 28px; height: 28px; border: 3px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.7s linear infinite; margin: 0 auto 0.8rem; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+<nav>
+  <div class="nav-brand">🔒 SecureVote <span style="font-family:'DM Sans';font-size:12px;opacity:0.7;margin-left:6px">Admin Panel</span></div>
+  <div class="nav-right">
+    <a href="/">← Voter Site</a>
+    <button onclick="adminLogout()">Sign out</button>
+  </div>
+</nav>
+
+<div class="layout">
+  <aside class="sidebar">
+    <div class="sidebar-label">Management</div>
+    <div class="sidebar-item active" onclick="switchTab('tabOverview', this)">📊 Overview</div>
+    <div class="sidebar-item" onclick="switchTab('tabElections', this)">🗳️ Elections</div>
+    <div class="sidebar-item" onclick="switchTab('tabCreate', this)">➕ Create Election</div>
+    <div class="sidebar-label" style="margin-top:1rem">Security</div>
+    <div class="sidebar-item" onclick="switchTab('tabUsers', this)">👥 Users</div>
+    <div class="sidebar-item" onclick="switchTab('tabAudit', this)">📋 Audit Trail</div>
+  </aside>
+
+  <div class="content">
+
+    <!-- OVERVIEW -->
+    <div id="tabOverview" class="page active">
+      <h2>Dashboard Overview</h2>
+      <p class="subtitle">System statistics and health</p>
+      <div class="stat-grid" id="statsGrid">
+        <div class="loading"><div class="spinner"></div></div>
+      </div>
+      <div class="card">
+        <h3>Security Status</h3>
+        <table>
+          <tr><td>Encryption Algorithm</td><td><span class="pill pill-green">RSA-2048 + OAEP</span></td></tr>
+          <tr><td>Authentication</td><td><span class="pill pill-green">JWT + bcrypt</span></td></tr>
+          <tr><td>Audit Trail</td><td><span class="pill pill-green">Enabled</span></td></tr>
+          <tr><td>Rate Limiting</td><td><span class="pill pill-green">Active (10 req/15min auth)</span></td></tr>
+          <tr><td>Double-Vote Protection</td><td><span class="pill pill-green">SHA-256 Voter Hash</span></td></tr>
+          <tr><td>Vote Anonymization</td><td><span class="pill pill-green">Voter ID not stored with vote</span></td></tr>
+        </table>
+      </div>
+    </div>
+
+    <!-- ELECTIONS -->
+    <div id="tabElections" class="page">
+      <h2>Elections</h2>
+      <p class="subtitle">Manage all elections</p>
+      <div class="card">
+        <div id="electionsTable"><div class="loading"><div class="spinner"></div>Loading…</div></div>
+      </div>
+    </div>
+
+    <!-- CREATE ELECTION -->
+    <div id="tabCreate" class="page">
+      <h2>Create Election</h2>
+      <p class="subtitle">Set up a new encrypted election with RSA keypair</p>
+      <div id="createAlert"></div>
+      <div class="card">
+        <h3>Election Details</h3>
+        <div class="form-group">
+          <label>Election Title *</label>
+          <input type="text" id="eTitle" placeholder="e.g. Student Council President 2025" />
+        </div>
+        <div class="form-group">
+          <label>Description</label>
+          <textarea id="eDesc" placeholder="Brief description of this election"></textarea>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Candidates</h3>
+        <p style="font-size:13px; color:var(--ink-muted); margin-bottom:1rem">Add at least 2 candidates</p>
+        <div id="candidatesContainer">
+          <div class="candidate-row">
+            <input placeholder="Candidate name *" class="c-name" />
+            <input placeholder="Party / affiliation" class="c-party" />
+            <input placeholder="Brief description" class="c-desc" />
+            <button class="remove-candidate" onclick="removeCandidate(this)" title="Remove">×</button>
+          </div>
+          <div class="candidate-row">
+            <input placeholder="Candidate name *" class="c-name" />
+            <input placeholder="Party / affiliation" class="c-party" />
+            <input placeholder="Brief description" class="c-desc" />
+            <button class="remove-candidate" onclick="removeCandidate(this)" title="Remove">×</button>
+          </div>
+        </div>
+        <button class="btn btn-outline btn-sm" onclick="addCandidate()" style="margin-top:8px">+ Add candidate</button>
+      </div>
+      <button class="btn btn-primary" onclick="createElection()">🔑 Create Election &amp; Generate Keys</button>
+    </div>
+
+    <!-- USERS -->
+    <div id="tabUsers" class="page">
+      <h2>Registered Voters</h2>
+      <p class="subtitle">All registered users</p>
+      <div class="card">
+        <div id="usersTable"><div class="loading"><div class="spinner"></div>Loading…</div></div>
+      </div>
+    </div>
+
+    <!-- AUDIT -->
+    <div id="tabAudit" class="page">
+      <h2>Audit Trail</h2>
+      <p class="subtitle">Complete security event log</p>
+      <div class="card">
+        <div id="auditTable"><div class="loading"><div class="spinner"></div>Loading…</div></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+let token = localStorage.getItem('sv_token');
+let user = JSON.parse(localStorage.getItem('sv_user') || 'null');
+
+if (!token || !user || user.role !== 'admin') {
+  alert('Admin access required. Please log in as admin.');
+  window.location.href = '/';
+}
+
+async function api(url, method = 'GET', body = null) {
+  const opts = { method, headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` } };
+  if (body) opts.body = JSON.stringify(body);
+  const res = await fetch(url, opts);
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Request failed');
+  return data;
+}
+
+function adminLogout() {
+  localStorage.clear();
+  window.location.href = '/';
+}
+
+function switchTab(id, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.sidebar-item').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  el.classList.add('active');
+  if (id === 'tabOverview') loadStats();
+  if (id === 'tabElections') loadElections();
+  if (id === 'tabUsers') loadUsers();
+  if (id === 'tabAudit') loadAudit();
+}
+
+async function loadStats() {
+  try {
+    const s = await api('/api/admin/stats');
+    document.getElementById('statsGrid').innerHTML = `
+      <div class="stat-card"><div class="label">Registered Voters</div><div class="value">${s.totalUsers}</div></div>
+      <div class="stat-card"><div class="label">Total Elections</div><div class="value">${s.totalElections}</div></div>
+      <div class="stat-card"><div class="label">Votes Cast</div><div class="value">${s.totalVotes}</div></div>
+      <div class="stat-card"><div class="label">Active Elections</div><div class="value">${s.activeElections}</div></div>`;
+  } catch(e) {
+    document.getElementById('statsGrid').innerHTML = `<p style="color:red">${e.message}</p>`;
+  }
+}
+
+async function loadElections() {
+  try {
+    const elections = await api('/api/admin/elections');
+    if (!elections.length) {
+      document.getElementById('electionsTable').innerHTML = '<p style="color:var(--ink-muted); padding:1rem">No elections found.</p>';
+      return;
+    }
+    document.getElementById('electionsTable').innerHTML = `
+      <table>
+        <thead><tr><th>Title</th><th>Status</th><th>Votes</th><th>Created</th><th>Action</th></tr></thead>
+        <tbody>
+          ${elections.map(e => `<tr>
+            <td><strong>${escHtml(e.title)}</strong></td>
+            <td><span class="pill ${e.status==='active'?'pill-green':'pill-gray'}">${e.status}</span></td>
+            <td class="mono">${e.vote_count}</td>
+            <td class="mono">${new Date(e.created_at).toLocaleDateString()}</td>
+            <td>
+              ${e.status === 'active' ? `<button class="btn btn-danger btn-sm" onclick="closeElection(${e.id})">Close</button>` : '<span class="mono">Closed</span>'}
+              <button class="btn btn-outline btn-sm" onclick="viewResults(${e.id})" style="margin-left:6px">Results</button>
+            </td>
+          </tr>`).join('')}
+        </tbody>
+      </table>`;
+  } catch(e) {
+    document.getElementById('electionsTable').innerHTML = `<p style="color:red">${e.message}</p>`;
+  }
+}
+
+async function closeElection(id) {
+  if (!confirm('Close this election? Voters will no longer be able to cast votes.')) return;
+  try {
+    await api(`/api/admin/elections/${id}/close`, 'PATCH');
+    loadElections();
+  } catch(e) { alert(e.message); }
+}
+
+async function viewResults(id) {
+  try {
+    const data = await api(`/api/votes/results/${id}`);
+    const { election, results, totalVotes } = data;
+    alert(`Results: ${election.title}\n\n` + results.map(r => `${r.name}: ${r.votes} votes (${r.percentage}%)`).join('\n') + `\n\nTotal: ${totalVotes} votes`);
+  } catch(e) { alert(e.message); }
+}
+
+function addCandidate() {
+  const div = document.createElement('div');
+  div.className = 'candidate-row';
+  div.innerHTML = `
+    <input placeholder="Candidate name *" class="c-name" />
+    <input placeholder="Party / affiliation" class="c-party" />
+    <input placeholder="Brief description" class="c-desc" />
+    <button class="remove-candidate" onclick="removeCandidate(this)">×</button>`;
+  document.getElementById('candidatesContainer').appendChild(div);
+}
+
+function removeCandidate(btn) {
+  const rows = document.querySelectorAll('.candidate-row');
+  if (rows.length <= 2) return alert('Minimum 2 candidates required.');
+  btn.closest('.candidate-row').remove();
+}
+
+async function createElection() {
+  const title = document.getElementById('eTitle').value.trim();
+  const description = document.getElementById('eDesc').value.trim();
+  const candidates = [...document.querySelectorAll('.candidate-row')].map(row => ({
+    name: row.querySelector('.c-name').value.trim(),
+    party: row.querySelector('.c-party').value.trim(),
+    description: row.querySelector('.c-desc').value.trim()
+  })).filter(c => c.name);
+
+  const alertEl = document.getElementById('createAlert');
+  if (!title) return showCreateAlert('Election title is required', false);
+  if (candidates.length < 2) return showCreateAlert('At least 2 candidates with names are required', false);
+
+  try {
+    const res = await api('/api/admin/elections', 'POST', { title, description, candidates });
+    showCreateAlert(`✅ Election created! RSA-2048 keypair generated. Election ID: ${res.electionId}`, true);
+    document.getElementById('eTitle').value = '';
+    document.getElementById('eDesc').value = '';
+  } catch(e) { showCreateAlert(e.message, false); }
+}
+
+function showCreateAlert(msg, ok) {
+  const el = document.getElementById('createAlert');
+  el.innerHTML = `<div class="alert ${ok?'alert-success':'alert-error'}">${msg}</div>`;
+  setTimeout(() => { el.innerHTML = ''; }, 5000);
+}
+
+async function loadUsers() {
+  try {
+    const users = await api('/api/admin/users');
+    document.getElementById('usersTable').innerHTML = `
+      <table>
+        <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Voter ID</th><th>Joined</th></tr></thead>
+        <tbody>
+          ${users.map(u => `<tr>
+            <td><strong>${escHtml(u.name)}</strong></td>
+            <td class="mono">${escHtml(u.email)}</td>
+            <td><span class="pill ${u.role==='admin'?'pill-amber':'pill-blue'}">${u.role}</span></td>
+            <td class="mono">${u.voter_id ? u.voter_id.substring(0,8).toUpperCase() + '...' : 'N/A'}</td>
+            <td class="mono">${new Date(u.created_at).toLocaleDateString()}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>`;
+  } catch(e) {
+    document.getElementById('usersTable').innerHTML = `<p style="color:red">${e.message}</p>`;
+  }
+}
+
+async function loadAudit() {
+  try {
+    const logs = await api('/api/audit/logs');
+    const eventColors = {
+      'USER_LOGIN': 'pill-blue', 'USER_REGISTERED': 'pill-green',
+      'VOTE_CAST': 'pill-green', 'FAILED_LOGIN': 'pill-gray',
+      'DOUBLE_VOTE_ATTEMPT': 'pill-amber', 'ELECTION_CREATED': 'pill-blue',
+      'ELECTION_CLOSED': 'pill-gray'
+    };
+    document.getElementById('auditTable').innerHTML = `
+      <table>
+        <thead><tr><th>Event</th><th>User</th><th>IP</th><th>Time</th></tr></thead>
+        <tbody>
+          ${logs.map(l => `<tr>
+            <td><span class="pill ${eventColors[l.event_type]||'pill-gray'}">${l.event_type}</span></td>
+            <td>${escHtml(l.user_name || 'Anonymous')}</td>
+            <td class="mono">${escHtml(l.ip_address || '—')}</td>
+            <td class="mono">${new Date(l.timestamp).toLocaleString()}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>`;
+  } catch(e) {
+    document.getElementById('auditTable').innerHTML = `<p style="color:red">${e.message}</p>`;
+  }
+}
+
+function escHtml(str) {
+  return String(str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// Load initial data
+loadStats();
+</script>
+</body>
+</html>
